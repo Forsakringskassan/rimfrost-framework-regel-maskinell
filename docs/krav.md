@@ -7,7 +7,7 @@ underliggande ramverk upprepas inte.
 
 ### FRMASK-FR-02 — Hämtning av handläggningsdata
 
-- **FRMASK-FR-02.1** Ramverket ska hämta handläggningsdata från Handläggning API baserat på handläggnings-ID i förfrågan.
+- **FRMASK-FR-02.1** Ramverket ska hämta handläggningsdata från Handläggning API baserat på handläggnings-ID och `handlaggningInstanceBaseUrl` i förfrågan (se FRALL-FR-07).
 - **FRMASK-FR-02.2** Om hämtningen misslyckas ska ramverket utföra konfigurerbara retries med ökande fördröjningar.
 - **FRMASK-FR-02.3** Om alla retries är uttömda ska ett felsvar med felkod `RIMFROST_HANDLAGGNING_READ_FAILURE` publiceras.
 
@@ -23,7 +23,7 @@ underliggande ramverk upprepas inte.
 
 ### FRMASK-FR-05 — Uppdatering av handläggningsdata
 
-- **FRMASK-FR-05.1** Vid ett lyckat regelresultat ska ramverket uppdatera handläggningsdata via Handläggning API.
+- **FRMASK-FR-05.1** Vid ett lyckat regelresultat ska ramverket uppdatera handläggningsdata via Handläggning API med `handlaggningInstanceBaseUrl` från förfrågan som bas-URL (se FRALL-FR-07).
 - **FRMASK-FR-05.2** Uppdateringen ska utföras med konfigurerbara retries på samma sätt som vid hämtning.
 - **FRMASK-FR-05.3** Om alla retries är uttömda ska ett felsvar med felkod `RIMFROST_HANDLAGGNING_WRITE_FAILURE` publiceras.
 - **FRMASK-FR-05.4** Vid konflikt fel under uppdatering ska ett felsvar med felkod `RIMFROST_HANDLAGGNING_WRITE_FAILURE` publiceras.
@@ -61,5 +61,5 @@ Maskinella regler producerar ett utfall per regelkörning. Det finns ingen inter
 
 ### FRMASK-NFR-03 — Konfigurerbarhet
 
-- **FRMASK-NFR-03.1** Retry-intervall, Handläggning API-URL och Kafka-topics ska vara konfigurerbara utan kodändringar.
+- **FRMASK-NFR-03.1** Retry-intervall och Kafka-topics ska vara konfigurerbara utan kodändringar.
 - **FRMASK-NFR-03.2** Uppgiftsspecifikation (namn, beskrivning, verksamhetslogik m.m.) ska kunna konfigureras via en extern YAML-fil.

@@ -1,12 +1,12 @@
 package se.fk.rimfrost.framework.regel.maskinell.base;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import se.fk.rimfrost.framework.regel.Utfall;
+import se.fk.rimfrost.framework.regel.WireMockHandlaggning;
 
 @Disabled("Base test class - not executable")
 public abstract class AbstractRegelMaskinellResponseTest extends AbstractRegelMaskinellTest
@@ -20,7 +20,7 @@ public abstract class AbstractRegelMaskinellResponseTest extends AbstractRegelMa
    void should_return_correct_regel_response(String handlaggningId, String expectedUtfallString)
    {
       var expectedUtfall = Utfall.valueOf(expectedUtfallString);
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(WireMockHandlaggning.getWireMockServer().baseUrl(), handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
       Assertions.assertEquals(handlaggningId, regelResponse.getData().getHandlaggningId());
       Assertions.assertEquals(expectedUtfall, regelResponse.getData().getUtfall());

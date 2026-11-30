@@ -17,6 +17,7 @@ import se.fk.rimfrost.framework.regel.Utfall;
 import se.fk.rimfrost.framework.regel.error.RegelFelkod;
 import se.fk.rimfrost.framework.regel.integration.kafka.RegelKafkaProducer;
 import se.fk.rimfrost.framework.regel.integration.kafka.RegelResponseException;
+import se.fk.rimfrost.framework.regel.RegelTestData;
 import se.fk.rimfrost.framework.regel.logic.dto.ImmutableRegelDataRequest;
 import se.fk.rimfrost.framework.regel.logic.dto.RegelDataRequest;
 import se.fk.rimfrost.framework.regel.maskinell.base.AbstractRegelMaskinellTest;
@@ -24,7 +25,6 @@ import se.fk.rimfrost.framework.regel.maskinell.logic.RegelMaskinellRequestHandl
 import se.fk.rimfrost.framework.regel.maskinell.logic.RegelMaskinellServiceInterface;
 import se.fk.rimfrost.framework.regel.maskinell.logic.dto.ImmutableRegelMaskinellErrorResult;
 import se.fk.rimfrost.framework.regel.maskinell.logic.dto.ImmutableRegelMaskinellSuccessResult;
-
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -32,7 +32,6 @@ import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
 import java.util.logging.Logger;
-
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -83,7 +82,8 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
    {
       logRecords.clear();
       handlerLogger.addHandler(logCaptor);
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
    }
 
    @AfterEach
@@ -100,7 +100,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
       failKafkaSendsWith(new RegelResponseException("Kafka send failure", new RuntimeException()));
 
       assertDoesNotThrow(() -> regelMaskinellRequestHandler.handleRegelRequest(createRegelDataRequest()));
-      Mockito.verify(handlaggningAdapter).updateHandlaggning(Mockito.any());
+      Mockito.verify(handlaggningAdapter).updateHandlaggning(Mockito.any(), Mockito.any());
       assertSendFailureLoggedWithoutResend(REGEL_RESPONSE_SEND_FAILURE_LOG);
    }
 
@@ -138,7 +138,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
    @DisplayName("FRMASK-FR-08.1: Fel vid sändning av felsvar efter misslyckad hämtning av handläggning loggas utan nytt regelsvar eller propagering")
    public void should_log_without_resend_when_read_failure_response_send_fails() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Test"));
       failKafkaSendsWith(new RegelResponseException("Kafka send failure", new RuntimeException()));
 
@@ -162,7 +162,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
    public void should_log_without_resend_when_write_conflict_response_send_fails() throws HandlaggningException
    {
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(successResult());
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.CONFLICT, "Test"));
       failKafkaSendsWith(new RegelResponseException("Kafka send failure", new RuntimeException()));
 
@@ -175,7 +175,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
    public void should_log_without_resend_when_write_failure_response_send_fails() throws HandlaggningException
    {
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(successResult());
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Test"));
       failKafkaSendsWith(new RegelResponseException("Kafka send failure", new RuntimeException()));
 
@@ -187,7 +187,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
    @DisplayName("FRMASK-FR-08.1: Fel vid sändning av felsvar efter oväntat fel loggas utan nytt regelsvar eller propagering")
    public void should_log_without_resend_when_unexpected_error_response_send_fails() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenThrow(new RuntimeException());
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any())).thenThrow(new RuntimeException());
       failKafkaSendsWith(new RegelResponseException("Kafka send failure", new RuntimeException()));
 
       assertDoesNotThrow(() -> regelMaskinellRequestHandler.handleRegelRequest(createRegelDataRequest()));
@@ -220,6 +220,7 @@ public class RegelMaskinellKafkaFaultHandlingTest extends AbstractRegelMaskinell
             .id(UUID.randomUUID())
             .handlaggningId(UUID.randomUUID())
             .aktivitetId(UUID.randomUUID())
+            .handlaggningInstanceBaseUrl(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL)
             .kogitorootprocid(UUID.randomUUID().toString())
             .kogitorootprociid(UUID.randomUUID())
             .kogitoparentprociid(UUID.randomUUID())

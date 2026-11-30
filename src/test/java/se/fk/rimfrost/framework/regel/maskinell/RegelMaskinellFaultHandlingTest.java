@@ -2,7 +2,6 @@ package se.fk.rimfrost.framework.regel.maskinell;
 
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
-import io.smallrye.reactive.messaging.kafka.api.OutgoingKafkaRecordMetadata;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -12,7 +11,7 @@ import se.fk.rimfrost.framework.handlaggning.exception.HandlaggningException;
 import se.fk.rimfrost.framework.handlaggning.model.Handlaggning;
 import se.fk.rimfrost.framework.handlaggning.model.HandlaggningUpdate;
 import se.fk.rimfrost.framework.regel.RegelErrorInformation;
-import se.fk.rimfrost.framework.regel.RegelKafkaConnector;
+import se.fk.rimfrost.framework.regel.RegelTestData;
 import se.fk.rimfrost.framework.regel.Utfall;
 import se.fk.rimfrost.framework.regel.error.RegelFelkod;
 import se.fk.rimfrost.framework.regel.maskinell.base.AbstractRegelMaskinellTest;
@@ -20,7 +19,6 @@ import se.fk.rimfrost.framework.regel.maskinell.logic.RegelMaskinellServiceInter
 import se.fk.rimfrost.framework.regel.maskinell.logic.dto.ImmutableRegelMaskinellErrorResult;
 import se.fk.rimfrost.framework.regel.maskinell.logic.dto.ImmutableRegelMaskinellSuccessResult;
 import se.fk.rimfrost.framework.regel.maskinell.logic.dto.RegelMaskinellRequest;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,11 +44,12 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .regelErrorInformation(regelErrorInformation)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelErrorResponse);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
@@ -61,11 +60,12 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
    @DisplayName("FRMASK-FR-04.2, FRMASK-FR-06.3: Exception från processRegel() fångas och publiceras som ERROR med felkod RIMFROST_OTHER")
    public void should_send_error_response_on_process_regel_exception() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenThrow(new RuntimeException());
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
@@ -76,11 +76,11 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
    @DisplayName("FRMASK-FR-02.3, FRMASK-FR-06.3: Fel vid hämtning av handläggning publiceras med felkod RIMFROST_HANDLAGGNING_READ_FAILURE")
    public void should_send_error_response_on_handlaggning_adapter_read_failure() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Test"));
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
@@ -96,13 +96,14 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .utfall(Utfall.JA)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Test"));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelSuccessResponse);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
@@ -118,13 +119,14 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .utfall(Utfall.JA)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.CONFLICT, "Test"));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelSuccessResponse);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
@@ -142,17 +144,17 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .utfall(Utfall.JA)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Transient failure"))
             .thenReturn(Mockito.mock(Handlaggning.class));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelSuccessResponse);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.JA, regelResponse.getData().getUtfall());
-      Mockito.verify(handlaggningAdapter, Mockito.times(2)).readHandlaggning(Mockito.any());
+      Mockito.verify(handlaggningAdapter, Mockito.times(2)).readHandlaggning(Mockito.any(), Mockito.any());
    }
 
    @Test
@@ -164,18 +166,19 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .utfall(Utfall.JA)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelSuccessResponse);
-      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any()))
+      Mockito.when(handlaggningAdapter.updateHandlaggning(Mockito.any(), Mockito.any()))
             .thenThrow(new HandlaggningException(HandlaggningException.ErrorType.UNEXPECTED_ERROR, "Transient failure"))
             .thenReturn(null);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.JA, regelResponse.getData().getUtfall());
-      Mockito.verify(handlaggningAdapter, Mockito.times(2)).updateHandlaggning(Mockito.any());
+      Mockito.verify(handlaggningAdapter, Mockito.times(2)).updateHandlaggning(Mockito.any(), Mockito.any());
    }
 
    @Test
@@ -187,11 +190,12 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
             .utfall(Utfall.JA)
             .build();
 
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenReturn(Mockito.mock(Handlaggning.class));
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any()))
+            .thenReturn(Mockito.mock(Handlaggning.class));
       Mockito.when(regelMaskinellService.processRegel(Mockito.any())).thenReturn(regelSuccessResponse);
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       regelKafkaConnector.waitForRegelResponse();
 
       var captor = ArgumentCaptor.forClass(RegelMaskinellRequest.class);
@@ -206,10 +210,10 @@ public class RegelMaskinellFaultHandlingTest extends AbstractRegelMaskinellTest
    @DisplayName("FRMASK-FR-04.2, FRMASK-FR-06.3: Oväntat exception fångas och publiceras som ERROR med felkod RIMFROST_OTHER")
    public void should_send_error_response_on_unexpected_exception() throws HandlaggningException
    {
-      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any())).thenThrow(new RuntimeException());
+      Mockito.when(handlaggningAdapter.readHandlaggning(Mockito.any(), Mockito.any())).thenThrow(new RuntimeException());
 
       var handlaggningId = "11111111-1111-1111-1111-111111111234";
-      regelKafkaConnector.sendRegelRequest(handlaggningId);
+      regelKafkaConnector.sendRegelRequest(RegelTestData.HANDLAGGNING_INSTANCE_BASE_URL, handlaggningId);
       var regelResponse = regelKafkaConnector.waitForRegelResponse();
 
       assertEquals(Utfall.ERROR, regelResponse.getData().getUtfall());
