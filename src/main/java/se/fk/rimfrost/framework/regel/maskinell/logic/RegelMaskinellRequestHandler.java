@@ -38,6 +38,12 @@ public class RegelMaskinellRequestHandler extends RegelRequestHandlerBase implem
 
    Logger logger = LoggerFactory.getLogger(RegelMaskinellRequestHandler.class);
 
+   /**
+    * Processes an incoming maskinell regel request end-to-end: fetches handläggning data,
+    * invokes the regel logic, updates handläggning, and publishes the result or an error response.
+    *
+    * @param request the incoming regel data request containing handläggning ID, base URL, and process metadata
+    */
    @Override
    public void handleRegelRequest(RegelDataRequest request)
    {
@@ -60,7 +66,8 @@ public class RegelMaskinellRequestHandler extends RegelRequestHandlerBase implem
          Handlaggning handlaggning = null;
          try
          {
-            handlaggning = RetryUtil.getWithRetries(() -> getHandlaggning(request.handlaggningId()), retryIntervals);
+            handlaggning = RetryUtil.getWithRetries(
+                  () -> getHandlaggning(request.handlaggningInstanceBaseUrl(), request.handlaggningId()), retryIntervals);
          }
          catch (RetriesExhaustedException e)
          {
@@ -108,7 +115,9 @@ public class RegelMaskinellRequestHandler extends RegelRequestHandlerBase implem
 
          try
          {
-            RetryUtil.runWithRetries(() -> updateHandlaggning(regelSuccessResult.handlaggningUpdate(), request.handlaggningId()),
+            RetryUtil.runWithRetries(
+                  () -> updateHandlaggning(request.handlaggningInstanceBaseUrl(), regelSuccessResult.handlaggningUpdate(),
+                        request.handlaggningId()),
                   retryIntervals);
          }
          catch (HandlaggningUpdateConflictException e)
@@ -156,11 +165,19 @@ public class RegelMaskinellRequestHandler extends RegelRequestHandlerBase implem
       }
    }
 
-   private Result<Handlaggning> getHandlaggning(UUID handlaggningId)
+   /**
+    * Attempts to read a {@link Handlaggning}, returning an empty {@link Result} on failure so
+    * that {@link RetryUtil} can retry the call.
+    *
+    * @param baseUrl         per-request base URL of the target handläggning instance
+    * @param handlaggningId  ID of the handläggning to fetch
+    * @return a successful {@link Result} wrapping the handläggning, or an empty result on error
+    */
+   private Result<Handlaggning> getHandlaggning(String baseUrl, UUID handlaggningId)
    {
       try
       {
-         return Result.of(handlaggningAdapter.readHandlaggning(handlaggningId));
+         return Result.of(handlaggningAdapter.readHandlaggning(baseUrl, handlaggningId));
       }
       catch (HandlaggningException e)
       {
@@ -170,11 +187,21 @@ public class RegelMaskinellRequestHandler extends RegelRequestHandlerBase implem
       }
    }
 
-   private boolean updateHandlaggning(HandlaggningUpdate handlaggning, UUID handlaggningId)
+   /**
+    * Attempts to apply a {@link HandlaggningUpdate}, returning {@code false} on transient failure
+    * so that {@link RetryUtil} can retry the call. Throws {@link HandlaggningUpdateConflictException}
+    * on a version conflict, which must not be retried.
+    *
+    * @param baseUrl         per-request base URL of the target handläggning instance
+    * @param handlaggning    the update to apply
+    * @param handlaggningId  ID of the handläggning being updated (used in log messages)
+    * @return {@code true} on success, {@code false} on transient failure
+    */
+   private boolean updateHandlaggning(String baseUrl, HandlaggningUpdate handlaggning, UUID handlaggningId)
    {
       try
       {
-         handlaggningAdapter.updateHandlaggning(handlaggning);
+         handlaggningAdapter.updateHandlaggning(baseUrl, handlaggning);
          return true;
       }
       catch (HandlaggningException e)
