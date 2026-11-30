@@ -2,6 +2,17 @@
 
 Changelog of rimfrost-framework-regel-maskinell.
 
+## 1.3.0 (2026-11-30)
+
+### Features
+
+-  pass per-request handlaggningInstanceBaseUrl to handläggning adapter ([647cb](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/647cb600ffb8aaa) Ulf Slunga)  
+
+### Dependency updates
+
+- update forsakringskassan/.github digest to 1c8b290 ([f059c](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/f059c2b66d36dcd) renovate[bot])  
+## rimfrost-1_3 (2026-11-20)
+
 ## 1.2.3 (2026-11-20)
 
 ### Bug Fixes
