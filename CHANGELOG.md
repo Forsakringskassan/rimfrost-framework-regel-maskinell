@@ -2,6 +2,22 @@
 
 Changelog of rimfrost-framework-regel-maskinell.
 
+## 1.4.0 (2026-12-29)
+
+### Features
+
+-  lägg till ignoreVersions för rimfrost-adapter-referensdata 1.1.6 ([0af16](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/0af16d932129c0c) Ulf Slunga)  
+-  lägg till dep-check workflow för interna beroenden ([8bfd2](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/8bfd29508d35939) Ulf Slunga)  
+
+### Bug Fixes
+
+-  **deps**  update dependency se.fk.rimfrost.adapter.referensdata:rimfrost-adapter-referensdata to v1.1.5 ([85fab](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/85fabccc1624458) renovate[bot])  
+-  **deps**  update dependency se.fk.rimfrost.framework.regel:rimfrost-framework-regel to v1.7.2 ([6415e](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/6415e683b713358) renovate[bot])  
+
+### Dependency updates
+
+- update dependency org.wiremock:wiremock to v3.13.3 ([4d9b3](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/4d9b37dfaddd59e) renovate[bot])  
+- update forsakringskassan/.github digest to 28e041c ([05893](https://github.com/Forsakringskassan/rimfrost-framework-regel-maskinell/commit/058938f08ea297f) renovate[bot])  
 ## 1.3.0 (2026-11-30)
 
 ### Features
