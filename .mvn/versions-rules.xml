@@ -1,10 +1,4 @@
 <ruleset>
   <rules>
-    <!-- 1.1.6 reverterar Referensdata.id från UUID till String — kräver migrering av konsumenter, se FKPOC-1678 -->
-    <rule groupId="se.fk.rimfrost.adapter.referensdata" artifactId="rimfrost-adapter-referensdata">
-      <ignoreVersions>
-        <ignoreVersion>1.1.6</ignoreVersion>
-      </ignoreVersions>
-    </rule>
   </rules>
 </ruleset>
